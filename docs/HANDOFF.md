@@ -36,7 +36,8 @@ node ../webapp-kit/tools/stability-smoke.mjs sky-swatch
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
 
 - 儲存庫：`https://github.com/peterkuo/sky-swatch`（public，`main` 分支根目錄）
-- 正式網址：`https://peterkuo.github.io/sky-swatch/`
+- 交付版 commit：`98f5f825513acbafad72bca877882fbafe1d4e76`（`v001 · Beta`）
+- 正式網址：`https://peterkuo.github.io/sky-swatch/`（Pages API：`status: "built"`、`https_enforced: true`；deployment `8842984214` 狀態：`success`，建置完成時間 `2026-12-25T12:12:21Z`）
 - 備註：因目前本機 `gh` OAuth token 未含 `workflow` scope，首版移除 `.github/workflows/verify.yml` 後推送（不影響 Pages 部署或本機自動化驗證）；日後若需要雲端 CI，補授 `workflow` scope 後可重新加入。
 
 ## 驗收與清單同步狀態
@@ -45,7 +46,9 @@ node ../webapp-kit/tools/stability-smoke.mjs sky-swatch
 - `node ../webapp-kit/tools/stability-lint.mjs sky-swatch`：PASS（0 error, 0 warn）。
 - `node ../webapp-kit/tools/stability-smoke.mjs sky-swatch`：PASS（5/5 gates）。
 - 無頭 Edge 端對端驗證：通過（手機 `390×844` 零溢位、全部互動控件 ≥ 44×44px、分享 `#card=` 連結往返、接收端翻面讀字、`de` / `ar` RTL 零溢位、`file://` 直開 `offline.html` 互動正常）。
-- GitHub 公開目錄投遞箱與 Local 清單：待推送後執行。
+- 線上直連核對：本機網路對 `peterkuo.github.io`（含既有的 `webApps/`）直連 HTTPS 逾時，未能取得 HTTP 回應本文；已改由 GitHub API 核實 Pages build `built` 與 deployment `8842984214` `success`。建議從手機／外網實機開啟正式網址再複核一次。
+- GitHub 公開目錄投遞箱：已透過 `publish-app.mjs sky-swatch --sync --queue` 送入（`directory_queue` **`id: 52`**，`version: v001`，`sha: 98f5f825513acbafad72bca877882fbafe1d4e76`，狀態 `pending`，待 `webApps` 專屬窗口批次 `flush`）。
+- Local 測試清單：已透過 `catalog.mjs --add sky-swatch "此刻窗外色票"` 登記於 `catalog.local`；因本機 4417 清單服務未啟動，`catalog.mjs --refresh` 回報 `fetch failed`，啟動後刷新即可。
 - 實機待測項目：iOS Safari 主畫面獨立安裝與頂端安全區清晰度、Android Chrome 安裝與 PNG 下載、實機單指拖曳色票手感與 3D 翻面順暢度。
 
 ## 已知限制與下一步
