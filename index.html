@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#5f7996">
+  <meta name="description" content="Mix the sky outside your window into a serene gradient swatch card. Send it with a city and short note inside a private link, or export a clean PNG.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sky Swatch">
+  <meta property="og:description" content="Mix the sky outside your window into a serene gradient swatch card and share it with a quiet note.">
+  <meta property="og:url" content="https://peterkuo.github.io/sky-swatch/">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sky Swatch">
+  <title>Sky Swatch</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body data-mode="compose" data-face="front">
+  <div id="skyBackdrop" class="sky-backdrop" aria-hidden="true"></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-line">
+        <strong id="appTitle">Sky Swatch</strong>
+        <span class="meta-tag" dir="ltr"><small id="version"></small> <small class="author-by">by TaiOne</small></span>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main id="stage" class="stage">
+      <div id="cardScene" class="card-scene">
+        <div id="cardFlipper" class="card-flipper">
+          <section id="cardFront" class="card-face card-front" tabindex="0" role="region" aria-label="Sky canvas">
+            <div class="sky-quiet-meta">
+              <div class="chip-readout" dir="ltr">
+                <span id="readoutHex">#5B7596 → #C9D2D8</span>
+                <span id="readoutDelta" class="delta-badge" hidden>H+0° · L+0%</span>
+              </div>
+              <p id="canvasHint" class="canvas-hint" data-text="dragHint">Drag sky to shift hue &amp; light</p>
+              <button id="flipCue" type="button" class="flip-cue" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5"/></svg>
+                <span data-text="tapToFlip">Tap to flip</span>
+              </button>
+            </div>
+          </section>
+
+          <section id="cardBack" class="card-face card-back" aria-label="Postcard message">
+            <article class="postcard">
+              <div id="backSwatch" class="postcard-swatch" aria-hidden="true">
+                <div class="swatch-stops" dir="ltr">
+                  <span id="backHexTop">#5B7596</span>
+                  <span id="backHexBottom">#C9D2D8</span>
+                </div>
+              </div>
+              <div class="postcard-body">
+                <p id="backCity" class="postcard-city" dir="auto"></p>
+                <p id="backNote" class="postcard-note" dir="auto"></p>
+                <div class="postcard-meta">
+                  <span id="backMood" class="postcard-mood"></span>
+                  <time id="backTime" class="postcard-time" dir="ltr"></time>
+                </div>
+              </div>
+              <div class="postcard-actions">
+                <button id="flipBack" type="button" class="btn-subtle">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5"/></svg>
+                  <span data-text="flipToSky">See sky</span>
+                </button>
+                <button id="exportPngBack" type="button" class="btn-subtle">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+                  <span data-text="exportPng">Export PNG</span>
+                </button>
+                <button id="composeNew" type="button" class="btn-primary">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Zm9.5-12.5 3 3"/></svg>
+                  <span id="composeNewLabel" data-text="sendOwn">Make yours</span>
+                </button>
+              </div>
+            </article>
+          </section>
+        </div>
+      </div>
+
+      <section id="composeDock" class="compose-dock" aria-label="Sky controls">
+        <div class="preset-row" role="group" aria-label="Time presets">
+          <button type="button" class="preset-pill" data-preset="mist"><span class="dot" aria-hidden="true"></span><span data-text="presetMist">Mist</span></button>
+          <button type="button" class="preset-pill" data-preset="noon"><span class="dot" aria-hidden="true"></span><span data-text="presetNoon">Noon</span></button>
+          <button type="button" class="preset-pill" data-preset="amber"><span class="dot" aria-hidden="true"></span><span data-text="presetAmber">Golden</span></button>
+          <button type="button" class="preset-pill" data-preset="dusk"><span class="dot" aria-hidden="true"></span><span data-text="presetDusk">Blue hr</span></button>
+          <button type="button" class="preset-pill" data-preset="rain"><span class="dot" aria-hidden="true"></span><span data-text="presetRain">Rain</span></button>
+          <button type="button" class="preset-pill" data-preset="night"><span class="dot" aria-hidden="true"></span><span data-text="presetNight">Night</span></button>
+        </div>
+
+        <div class="tune-row">
+          <label class="slider-field" for="hueRange">
+            <span data-text="hue">Hue</span>
+            <input id="hueRange" type="range" min="-45" max="45" step="1" value="0">
+            <output id="hueOut" for="hueRange" dir="ltr">0°</output>
+          </label>
+          <label class="slider-field" for="lightRange">
+            <span data-text="light">Light</span>
+            <input id="lightRange" type="range" min="-22" max="22" step="1" value="0">
+            <output id="lightOut" for="lightRange" dir="ltr">0%</output>
+          </label>
+          <button id="resetTune" type="button" class="reset-icon-btn" aria-label="Reset sky adjustments" title="Reset" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.5M4 4v4.5h4.5"/></svg>
+          </button>
+        </div>
+
+        <div class="note-row">
+          <input id="cityInput" type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="City" placeholder="City">
+          <input id="noteInput" type="text" maxlength="100" autocomplete="off" aria-label="Short note" placeholder="Short note">
+        </div>
+
+        <div class="action-row">
+          <button id="previewBtn" type="button" class="btn-subtle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5"/></svg>
+            <span data-text="previewFlip">Flip</span>
+          </button>
+          <button id="exportBtn" type="button" class="btn-subtle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+            <span data-text="exportPng">Export PNG</span>
+          </button>
+          <button id="shareBtn" type="button" class="btn-primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+            <span data-text="shareCard">Share link</span>
+          </button>
+        </div>
+      </section>
+
+      <nav id="viewerDock" class="viewer-dock" aria-label="Postcard actions" hidden>
+        <button id="viewerFlipBtn" type="button" class="viewer-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5"/></svg>
+          <span data-text="flip">Flip</span>
+        </button>
+        <button id="viewerExportBtn" type="button" class="viewer-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+          <span data-text="exportPng">Export PNG</span>
+        </button>
+        <button id="viewerComposeBtn" type="button" class="viewer-pill viewer-pill-accent">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Zm9.5-12.5 3 3"/></svg>
+          <span id="viewerComposeLabel" data-text="sendOwn">Make yours</span>
+        </button>
+      </nav>
+
+      <div id="shareFallback" class="share-fallback" hidden>
+        <input id="shareUrlInput" type="text" readonly dir="ltr" aria-label="Shareable postcard link">
+        <button id="copyFallbackBtn" type="button" class="btn-primary" data-text="copyLink">Copy</button>
+        <button id="closeShareFallback" type="button" class="icon-btn" aria-label="Close">×</button>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorNotice">Something went wrong locally.</span>
+    <button id="recoverBtn" type="button" data-text="errorRecover">Reset &amp; reload</button>
+  </div>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-copy">
+      <p data-rich="helpIntro"></p>
+      <p data-rich="helpReceiver"></p>
+      <p data-rich="helpPrivacy"></p>
+    </div>
+
+    <section class="prefs-box" aria-labelledby="prefsHeading">
+      <h3 id="prefsHeading" data-text="pngPrefs">PNG export</h3>
+      <label class="check-row" for="prefIncludeText">
+        <input id="prefIncludeText" type="checkbox" checked>
+        <span data-text="prefIncludeText">Include city, note &amp; time on PNG</span>
+      </label>
+      <label class="check-row" for="prefIncludeHex">
+        <input id="prefIncludeHex" type="checkbox" checked>
+        <span data-text="prefIncludeHex">Show hex swatch codes on PNG</span>
+      </label>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="sky-swatch.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sky-swatch&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
