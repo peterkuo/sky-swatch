@@ -53,4 +53,27 @@ node ../webapp-kit/tools/stability-smoke.mjs sky-swatch
 
 ## 已知限制與下一步
 
-- Beta 期首版：待真實使用者回饋與後續轉正式版前執行 5 角色黑盒假人驗貨（Persona QA），再移除 `BETA_TAG` 並編下一版 `v002`。
+- Beta 期首版：待真實使用者回饋與後續轉正式版前執行 5 角色黑盒假人驗貨（Persona QA），再移除 `BETA_TAG` 並編下一版。
+
+## 2026-12-26 評審修繕紀錄（`v002 · Beta`）
+
+依 `docs/REVIEW.md`（原評分 76）完成 Top 3 與關鍵 Bug 修繕：
+
+1. **PNG 匯出破版與分享體驗修復（`app.js`）**：
+   - `matBottom` 增高至 `356`、短句字級調為 `34px`（行高 `46px`），確保「城市＋3 行中文短句」停在頁尾分隔線之上零撞線。
+   - 新增 `truncateCanvasText()` 與 `wrapCanvasText()` 溢出補 `…` 保護，避免長城市撞入右側 Hex 色碼或長中文無聲截斷；空白短句改退回 `emptyNoteFallback` 不再與頁尾 mood 重複；支援阿拉伯語（`ar`）RTL 對齊。
+   - 手機支援 `navigator.canShare({ files })` 時優先呼叫原生圖片分享；`file://` 離線環境改以正式站 `https://peterkuo.github.io/sky-swatch/#card=...` 組裝可開分享連結。
+2. **純化接收與預覽流程（`index.html`、`style.css`、`app.js`）**：
+   - 移除接收／預覽端正面的重複 `#viewerDock`（解除 `#flipCue` 與 `#viewerFlipBtn` 雙翻面鍵），還原「先見純粹全螢幕天色，輕點才翻面見字」。
+   - 預覽背面 `#cardBack` 新增 `#shareBack`「分享連結」主按鈕，無須退回編輯頁即可寄出。
+   - `enterComposeFromViewer()` 改用 `history.pushState` 並監聽 `popstate`，避免誤觸永久洗掉朋友寄來的 `#card=` 卡片。
+3. **創作區 80/20 減法瘦身、防綠天與體驗基準（`index.html`、`style.css`、`app.js`、`locales.js`）**：
+   - `#hueRange` / `#lightRange` 預設收折於 `#tuneRow`（由 `#toggleTune` 展開／收合，18 語系補齊 `tuneSky`），釋放手機天空畫布高度至 `46dvh`；首次拖曳或微調後淡出 `#canvasHint`、移除正面工程感 `delta-badge`。
+   - 精簡 `<420px` 手機頂列語系下拉寬度避免折行；強化中明度天空（`noon`）文字對比；`#toast` 升級為 `popover="manual"` Top Layer（R098）。
+   - 修正 `computePalette()` 暖色地平線與冷色天空色相偏移範圍，防止 `amber`/`mist` 正向拖曳出現橄欖黃綠天，並讓 `rain` 調色略有層次感。
+
+### `v002` 驗證結果
+- `node tools/prepare-preview.mjs`：`Preview v002`（同步重建 `offline.html`）
+- `node --test tools/verify.mjs`：19/19 PASS（含新增暖色限幅、Canvas 折行截斷與 UI 精簡斷言）
+- `node ../webapp-kit/tools/stability-lint.mjs sky-swatch`：PASS（0 error, 0 warn）
+- `node ../webapp-kit/tools/stability-smoke.mjs sky-swatch`：PASS（5/5 gates）

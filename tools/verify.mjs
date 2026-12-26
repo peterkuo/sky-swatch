@@ -397,4 +397,29 @@ test('sky-swatch presets, local-time mapping, palette math and URL hash codec', 
   assert.equal(decClamped.light, -22);
   assert.equal(decClamped.city.length, 40);
   assert.equal(decClamped.note.length, 100);
+
+  // Warm horizons stay golden/rose instead of turning olive green on +45 hue shift
+  const amberWarm = sky.computePalette('amber', 45, 0);
+  assert.ok(amberWarm.bottom.h <= 48, 'amber bottom hue should stay <= 48, got ' + amberWarm.bottom.h);
+  assert.ok(amberWarm.glow.h <= 48, 'amber glow hue should stay <= 48, got ' + amberWarm.glow.h);
+  const mistWarm = sky.computePalette('mist', 45, 0);
+  assert.ok(mistWarm.bottom.h <= 48, 'mist bottom hue should stay <= 48, got ' + mistWarm.bottom.h);
+
+  // Canvas text wrapping and truncation with ellipsis
+  const fakeCtx = { measureText: str => ({ width: Array.from(str).length * 34 }) };
+  const wrapped = sky.wrapCanvasText(fakeCtx, '一'.repeat(100), 680, 3);
+  assert.equal(wrapped.length, 3);
+  assert.ok(wrapped[2].endsWith('…'));
+  assert.ok(fakeCtx.measureText(wrapped[2]).width <= 680);
+
+  const truncCity = sky.truncateCanvasText(fakeCtx, 'A'.repeat(40), 680);
+  assert.ok(truncCity.endsWith('…'));
+  assert.ok(fakeCtx.measureText(truncCity).width <= 680);
+
+  // Clean UI invariants: no duplicate viewerDock, sliders collapsed by default, back share button, top-layer toast
+  const page = read('index.html');
+  assert.doesNotMatch(page, /id="viewerDock"/);
+  assert.match(page, /id="tuneRow"[^>]*hidden/);
+  assert.match(page, /id="shareBack"/);
+  assert.match(page, /id="toast"[^>]*popover="manual"/);
 });

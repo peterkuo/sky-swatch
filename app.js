@@ -4,6 +4,7 @@
   const el = id => document.getElementById(id);
   const LANG_KEY = 'sky-swatch.language';
   const PREFS_KEY = 'sky-swatch.prefs';
+  const PUBLIC_URL = 'https://peterkuo.github.io/sky-swatch/';
   const BETA_TAG = true;
 
   // Serene, natural, low-saturation sky presets (zenith, mid, horizon, horizon glow).
@@ -107,10 +108,26 @@
   function computePalette(presetId, hueShift, lightShift) {
     const p = PRESETS[presetId] || PRESETS.dusk;
     const shiftStop = (hsl, lScale) => {
-      const h = (hsl[0] + hueShift + 360) % 360;
+      const baseH = hsl[0];
+      let h;
+      if (baseH <= 55 || baseH >= 340) {
+        // Warm horizon/glow stops: keep golden-to-rose natural range, never olive/green.
+        const effHue = hueShift > 0 ? Math.min(hueShift * 0.4, 18) : hueShift * 0.72;
+        const shifted = baseH + effHue;
+        h = baseH <= 55 && shifted > 48 ? 48 : ((shifted % 360) + 360) % 360;
+      } else if (baseH >= 180 && baseH <= 260) {
+        // Cool sky stops: shift naturally between crisp cyan-blue and dusk violet, avoiding green.
+        const shifted = baseH + hueShift;
+        h = Math.max(188, Math.min(286, shifted));
+      } else {
+        h = ((baseH + hueShift) % 360 + 360) % 360;
+      }
       const l = clamp(hsl[2] + lightShift * lScale, 6, 95);
+      // Let neutral rain skies respond gently to hue shifts while preserving low-saturation restraint.
+      const rainBoost = hsl[1] <= 12 && hueShift !== 0 ? Math.min(10, Math.abs(hueShift) * 0.22) : 0;
+      const baseSat = hsl[1] + rainBoost;
       // Keep natural restraint: avoid neon spikes when user shifts lightness near edges.
-      const s = clamp(hsl[1] * (l > 88 ? 0.72 : l < 18 ? 0.92 : 1), 4, 68);
+      const s = clamp(baseSat * (l > 88 ? 0.72 : l < 18 ? 0.92 : 1), 4, 68);
       const rgb = hslToRgb(h, s, l);
       return { rgb, hex: rgbToHex(rgb), h, s, l };
     };
@@ -242,9 +259,74 @@
     }
   }
 
+  function truncateCanvasText(ctx, text, maxWidth) {
+    if (!text) return '';
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    const ellipsis = '…';
+    const chars = Array.from(text);
+    while (chars.length > 0 && ctx.measureText(chars.join('') + ellipsis).width > maxWidth) {
+      chars.pop();
+    }
+    return chars.length ? chars.join('').trimEnd() + ellipsis : ellipsis;
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    if (!text) return [];
+    const lines = [];
+    let current = '';
+    let truncated = false;
+    const chars = Array.from(text);
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      if (ch === '\n') {
+        lines.push(current);
+        current = '';
+        if (lines.length >= maxLines) {
+          if (i < chars.length - 1) truncated = true;
+          break;
+        }
+        continue;
+      }
+      const next = current + ch;
+      if (ctx.measureText(next).width <= maxWidth) {
+        current = next;
+      } else {
+        // Prefer breaking on the last ASCII space if present.
+        const sp = current.lastIndexOf(' ');
+        if (sp > 2) {
+          lines.push(current.slice(0, sp));
+          current = current.slice(sp + 1) + ch;
+        } else {
+          if (current) lines.push(current);
+          current = ch;
+        }
+        if (lines.length >= maxLines) {
+          truncated = true;
+          current = '';
+          break;
+        }
+      }
+    }
+    if (current) {
+      if (lines.length < maxLines) lines.push(current);
+      else truncated = true;
+    }
+    if (truncated && lines.length > 0) {
+      const lastIdx = lines.length - 1;
+      let last = lines[lastIdx].trimEnd();
+      const ellipsis = '…';
+      const lastChars = Array.from(last);
+      while (lastChars.length > 0 && ctx.measureText(lastChars.join('') + ellipsis).width > maxWidth) {
+        lastChars.pop();
+      }
+      lines[lastIdx] = (lastChars.join('').trimEnd() || '') + ellipsis;
+    }
+    return lines;
+  }
+
   // Expose pure helpers safely for unit verification in Node.
   if (typeof module !== 'undefined') {
-    module.exports = { PRESETS, presetForHour, computePalette, encodeCard, decodeCard, contrastRatio, relativeLuminance };
+    module.exports = { PRESETS, presetForHour, computePalette, encodeCard, decodeCard, contrastRatio, relativeLuminance, wrapCanvasText, truncateCanvasText };
   }
   if (typeof document === 'undefined') return;
 
@@ -294,9 +376,25 @@
     if (!node) return;
     const msg = raw ? keyOrText : (t()[keyOrText] || keyOrText);
     node.textContent = msg;
+    try {
+      if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) {
+        node.showPopover();
+      }
+    } catch {}
     node.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => node.classList.remove('show'), 1850);
+    toastTimer = setTimeout(() => {
+      node.classList.remove('show');
+      setTimeout(() => {
+        if (!node.classList.contains('show')) {
+          try {
+            if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
+              node.hidePopover();
+            }
+          } catch {}
+        }
+      }, 220);
+    }, 1850);
   }
 
   function updateDocumentMeta() {
@@ -318,15 +416,16 @@
     // Choose high-contrast chrome ink based on sky zenith & lower horizon luminance.
     const topLum = relativeLuminance(pal.top.rgb);
     const botLum = relativeLuminance(pal.bottom.rgb);
-    const lightInkLum = relativeLuminance([246, 244, 239]);
-    const darkInkLum = relativeLuminance([26, 34, 42]);
+    const lightInkLum = relativeLuminance([255, 255, 255]);
+    const darkInkLum = relativeLuminance([20, 27, 34]);
     const useLightTop = contrastRatio(topLum, lightInkLum) >= contrastRatio(topLum, darkInkLum);
     const useLightPill = contrastRatio(botLum, lightInkLum) >= contrastRatio(botLum, darkInkLum);
 
-    root.setProperty('--chrome-ink', useLightTop ? '#f6f4ef' : '#1a222a');
-    root.setProperty('--chrome-muted', useLightTop ? '#e6e8ea' : '#2f3a44');
-    root.setProperty('--chrome-pill', useLightTop || useLightPill ? 'rgba(20, 30, 42, 0.34)' : 'rgba(248, 246, 241, 0.56)');
-    root.setProperty('--chrome-border', useLightTop ? 'rgba(255, 255, 255, 0.28)' : 'rgba(26, 34, 42, 0.18)');
+    root.setProperty('--chrome-ink', useLightTop ? '#ffffff' : '#141b22');
+    root.setProperty('--chrome-muted', useLightTop ? '#eef0f2' : '#26313b');
+    root.setProperty('--chrome-shadow', useLightTop ? 'rgba(14, 22, 32, 0.28)' : 'rgba(255, 255, 255, 0.26)');
+    root.setProperty('--chrome-pill', useLightTop || useLightPill ? 'rgba(20, 30, 42, 0.36)' : 'rgba(248, 246, 241, 0.58)');
+    root.setProperty('--chrome-border', useLightTop ? 'rgba(255, 255, 255, 0.3)' : 'rgba(20, 27, 34, 0.18)');
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) themeMeta.setAttribute('content', pal.top.hex);
@@ -337,9 +436,8 @@
     el('backHexBottom').textContent = pal.bottom.hex;
 
     const adjusted = state.hue !== 0 || state.light !== 0;
-    const deltaEl = el('readoutDelta');
-    deltaEl.hidden = !adjusted;
-    if (adjusted) deltaEl.textContent = `H${signed(state.hue, '°')} · L${signed(state.light, '%')}`;
+    const toggleBtn = el('toggleTune');
+    if (toggleBtn) toggleBtn.classList.toggle('is-tuned', adjusted);
 
     el('hueRange').value = String(state.hue);
     el('lightRange').value = String(state.light);
@@ -371,13 +469,16 @@
     document.body.dataset.face = state.face;
 
     const isCompose = state.mode === 'compose';
+    const isPreview = state.mode === 'preview';
     el('composeDock').hidden = !isCompose;
-    el('viewerDock').hidden = isCompose;
+    el('toggleTune').hidden = !isCompose;
     el('flipCue').hidden = isCompose || state.face === 'back';
+    el('shareBack').hidden = !isPreview;
 
-    const editLabel = state.mode === 'preview' ? tr.backToEdit : tr.sendOwn;
-    el('composeNewLabel').textContent = editLabel;
-    el('viewerComposeLabel').textContent = editLabel;
+    const composeBtn = el('composeNew');
+    composeBtn.classList.toggle('btn-primary', !isPreview);
+    composeBtn.classList.toggle('btn-subtle', isPreview);
+    el('composeNewLabel').textContent = isPreview ? tr.backToEdit : tr.sendOwn;
   }
 
   function translate() {
@@ -428,6 +529,9 @@
       state.timestamp = Date.now();
     }
     const token = encodeCard(state);
+    if (location.protocol === 'file:') {
+      return `${PUBLIC_URL}#card=${token}`;
+    }
     const url = new URL(location.href);
     url.searchParams.delete('lang');
     url.hash = 'card=' + token;
@@ -470,48 +574,12 @@
     showToast('toastCopyManual');
   }
 
-  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
-    if (!text) return [];
-    const lines = [];
-    let current = '';
-    const chars = Array.from(text);
-    for (let i = 0; i < chars.length; i++) {
-      const ch = chars[i];
-      if (ch === '\n') {
-        lines.push(current);
-        current = '';
-        if (lines.length >= maxLines) break;
-        continue;
-      }
-      const next = current + ch;
-      if (ctx.measureText(next).width <= maxWidth) {
-        current = next;
-      } else {
-        // Prefer breaking on the last ASCII space if present.
-        const sp = current.lastIndexOf(' ');
-        if (sp > 2) {
-          lines.push(current.slice(0, sp));
-          current = current.slice(sp + 1) + ch;
-        } else {
-          if (current) lines.push(current);
-          current = ch;
-        }
-        if (lines.length >= maxLines) {
-          current = '';
-          break;
-        }
-      }
-    }
-    if (current && lines.length < maxLines) lines.push(current);
-    return lines;
-  }
-
   function exportPng() {
     try {
       const W = 1080;
       const H = 1350;
       const pad = 54;
-      const matBottom = state.prefs.includeText || state.prefs.includeHex ? 310 : 120;
+      const matBottom = state.prefs.includeText || state.prefs.includeHex ? 356 : 120;
       const skyW = W - pad * 2;
       const skyH = H - pad - matBottom;
 
@@ -523,6 +591,7 @@
 
       const pal = computePalette(state.preset, state.hue, state.light);
       const tr = t();
+      const isRtl = currentLang() === 'ar';
 
       // Archival cotton paper base
       ctx.fillStyle = '#f6f3ec';
@@ -549,49 +618,53 @@
       ctx.fillRect(pad, pad, skyW, skyH);
 
       const matTop = pad + skyH;
-      const lineY = H - 72;
+      const lineY = H - 68;
 
       if (state.prefs.includeText) {
         const city = state.city.trim();
         const note = state.note.trim();
-        const leftX = pad;
+        const textX = isRtl ? W - pad : pad;
         const maxTextW = state.prefs.includeHex ? skyW - 250 : skyW;
-        let cursorY = matTop + 62;
+        let cursorY = matTop + 56;
+
+        ctx.textAlign = isRtl ? 'right' : 'left';
+        ctx.textBaseline = 'alphabetic';
 
         if (city) {
           ctx.fillStyle = '#5e676f';
           ctx.font = '600 22px system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'alphabetic';
-          ctx.fillText(city.toUpperCase(), leftX, cursorY);
-          cursorY += 50;
+          const cityLabel = truncateCanvasText(ctx, city.toUpperCase(), maxTextW);
+          ctx.fillText(cityLabel, textX, cursorY, maxTextW);
+          cursorY += 46;
         } else {
           cursorY += 16;
         }
 
-        const displayNote = note || (tr[PRESETS[state.preset].key] || tr.appTitle);
+        const displayNote = note || tr.emptyNoteFallback;
         ctx.fillStyle = '#1f272d';
-        ctx.font = '400 38px Georgia, "Noto Serif TC", serif';
+        ctx.font = '400 34px Georgia, "Noto Serif TC", serif';
         const lines = wrapCanvasText(ctx, displayNote, maxTextW, 3);
         for (const line of lines) {
-          ctx.fillText(line, leftX, cursorY);
-          cursorY += 52;
+          ctx.fillText(line, textX, cursorY, maxTextW);
+          cursorY += 46;
         }
       }
 
       if (state.prefs.includeHex) {
-        ctx.textAlign = 'right';
+        const chipW = 14;
+        const chipH = 56;
+        const chipY = matTop + 44;
+        const chipX = isRtl ? pad : W - pad - 134;
+        const hexX = isRtl ? pad + chipW + 14 : W - pad;
+
+        ctx.textAlign = isRtl ? 'left' : 'right';
         ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = '#3f4952';
         ctx.font = '500 22px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.fillText(pal.top.hex, W - pad, matTop + 66);
-        ctx.fillText(pal.bottom.hex, W - pad, matTop + 100);
+        ctx.fillText(pal.top.hex, hexX, matTop + 62);
+        ctx.fillText(pal.bottom.hex, hexX, matTop + 96);
 
         // Mini stacked swatch chip bar next to hex
-        const chipW = 14;
-        const chipH = 56;
-        const chipX = W - pad - 134;
-        const chipY = matTop + 48;
         const mini = ctx.createLinearGradient(0, chipY, 0, chipY + chipH);
         mini.addColorStop(0, pal.top.hex);
         mini.addColorStop(1, pal.bottom.hex);
@@ -611,13 +684,13 @@
       ctx.font = '400 20px system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif';
       ctx.fillStyle = '#656e76';
       if (state.prefs.includeText) {
-        ctx.textAlign = 'left';
+        ctx.textAlign = isRtl ? 'right' : 'left';
         const moodLabel = tr[PRESETS[state.preset].key] || '';
         const stamp = formatPngStamp(state.timestamp);
-        ctx.fillText(moodLabel ? `${moodLabel}  ·  ${stamp}` : stamp, pad, lineY);
+        ctx.fillText(moodLabel ? `${moodLabel}  ·  ${stamp}` : stamp, isRtl ? W - pad : pad, lineY);
       }
-      ctx.textAlign = 'right';
-      ctx.fillText(tr.appTitle, W - pad, lineY);
+      ctx.textAlign = isRtl ? 'left' : 'right';
+      ctx.fillText(tr.appTitle, isRtl ? pad : W - pad, lineY);
 
       const fileName = `sky-swatch-${formatFilenameStamp(state.timestamp)}.png`;
       const triggerDownload = targetUrl => {
@@ -630,10 +703,23 @@
       };
 
       if (typeof canvas.toBlob === 'function') {
-        canvas.toBlob(blob => {
+        canvas.toBlob(async blob => {
           if (!blob) {
             showToast('toastPngFailed');
             return;
+          }
+          if (location.protocol !== 'file:' && typeof File === 'function' && typeof navigator.canShare === 'function' && typeof navigator.share === 'function') {
+            try {
+              const file = new File([blob], fileName, { type: 'image/png' });
+              if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: tr.shareTitle });
+                showToast('toastShared');
+                return;
+              }
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+              // Fall through to local download on unsupported native file share.
+            }
           }
           const url = URL.createObjectURL(blob);
           triggerDownload(url);
@@ -668,7 +754,7 @@
       if (location.protocol !== 'file:' && location.hash) {
         const clean = new URL(location.href);
         clean.hash = '';
-        history.replaceState(null, '', clean);
+        history.pushState(null, '', clean);
       }
     }
     state.mode = 'compose';
@@ -705,6 +791,7 @@
     const dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;
     drag.moved = true;
+    el('canvasHint').classList.add('is-dismissed');
     const w = Math.max(front.clientWidth || 320, 240);
     const h = Math.max(front.clientHeight || 220, 180);
     state.hue = Math.round(clamp(drag.hue0 + (dx / w) * 76, -45, 45));
@@ -747,12 +834,21 @@
     });
   }
 
+  el('toggleTune').addEventListener('click', () => {
+    const row = el('tuneRow');
+    const open = row.hidden;
+    row.hidden = !open;
+    el('toggleTune').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
   el('hueRange').addEventListener('input', e => {
+    el('canvasHint').classList.add('is-dismissed');
     state.hue = Math.round(clamp(Number(e.target.value) || 0, -45, 45));
     renderPalette();
   });
 
   el('lightRange').addEventListener('input', e => {
+    el('canvasHint').classList.add('is-dismissed');
     state.light = Math.round(clamp(Number(e.target.value) || 0, -22, 22));
     renderPalette();
   });
@@ -784,16 +880,14 @@
 
   el('exportBtn').addEventListener('click', exportPng);
   el('exportPngBack').addEventListener('click', exportPng);
-  el('viewerExportBtn').addEventListener('click', exportPng);
 
   el('shareBtn').addEventListener('click', shareCard);
+  el('shareBack').addEventListener('click', shareCard);
 
   el('flipCue').addEventListener('click', () => flipCard('back'));
   el('flipBack').addEventListener('click', () => flipCard('front'));
-  el('viewerFlipBtn').addEventListener('click', () => flipCard());
 
   el('composeNew').addEventListener('click', enterComposeFromViewer);
-  el('viewerComposeBtn').addEventListener('click', enterComposeFromViewer);
 
   el('copyFallbackBtn').addEventListener('click', async () => {
     const input = el('shareUrlInput');
@@ -915,13 +1009,21 @@
     return true;
   }
 
-  window.addEventListener('hashchange', () => {
+  const syncFromLocation = () => {
     if (applyHash()) {
       renderPalette();
       renderPostcardText();
       renderMode();
+    } else if (state.mode === 'view') {
+      state.mode = 'compose';
+      state.face = 'front';
+      renderPalette();
+      renderPostcardText();
+      renderMode();
     }
-  });
+  };
+  window.addEventListener('hashchange', syncFromLocation);
+  window.addEventListener('popstate', syncFromLocation);
 
   // Initial render
   applyHash();

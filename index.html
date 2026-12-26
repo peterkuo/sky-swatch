@@ -46,9 +46,14 @@
         <div id="cardFlipper" class="card-flipper">
           <section id="cardFront" class="card-face card-front" tabindex="0" role="region" aria-label="Sky canvas">
             <div class="sky-quiet-meta">
-              <div class="chip-readout" dir="ltr">
-                <span id="readoutHex">#5B7596 → #C9D2D8</span>
-                <span id="readoutDelta" class="delta-badge" hidden>H+0° · L+0%</span>
+              <div class="front-pill-row">
+                <div class="chip-readout" dir="ltr">
+                  <span id="readoutHex">#5B7596 → #C9D2D8</span>
+                </div>
+                <button id="toggleTune" type="button" class="tune-toggle-btn" aria-expanded="false" aria-controls="tuneRow">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16M9 5v6M15 13v6"/></svg>
+                  <span data-text="tuneSky">Fine-tune</span>
+                </button>
               </div>
               <p id="canvasHint" class="canvas-hint" data-text="dragHint">Drag sky to shift hue &amp; light</p>
               <button id="flipCue" type="button" class="flip-cue" hidden>
@@ -83,9 +88,13 @@
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
                   <span data-text="exportPng">Export PNG</span>
                 </button>
+                <button id="shareBack" type="button" class="btn-primary" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+                  <span data-text="shareCard">Share link</span>
+                </button>
                 <button id="composeNew" type="button" class="btn-primary">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Zm9.5-12.5 3 3"/></svg>
-                  <span id="composeNewLabel" data-text="sendOwn">Make yours</span>
+                  <span id="composeNewLabel" data-text="sendOwn">Send yours</span>
                 </button>
               </div>
             </article>
@@ -103,7 +112,7 @@
           <button type="button" class="preset-pill" data-preset="night"><span class="dot" aria-hidden="true"></span><span data-text="presetNight">Night</span></button>
         </div>
 
-        <div class="tune-row">
+        <div id="tuneRow" class="tune-row" hidden>
           <label class="slider-field" for="hueRange">
             <span data-text="hue">Hue</span>
             <input id="hueRange" type="range" min="-45" max="45" step="1" value="0">
@@ -140,21 +149,6 @@
         </div>
       </section>
 
-      <nav id="viewerDock" class="viewer-dock" aria-label="Postcard actions" hidden>
-        <button id="viewerFlipBtn" type="button" class="viewer-pill">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5"/></svg>
-          <span data-text="flip">Flip</span>
-        </button>
-        <button id="viewerExportBtn" type="button" class="viewer-pill">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
-          <span data-text="exportPng">Export PNG</span>
-        </button>
-        <button id="viewerComposeBtn" type="button" class="viewer-pill viewer-pill-accent">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Zm9.5-12.5 3 3"/></svg>
-          <span id="viewerComposeLabel" data-text="sendOwn">Make yours</span>
-        </button>
-      </nav>
-
       <div id="shareFallback" class="share-fallback" hidden>
         <input id="shareUrlInput" type="text" readonly dir="ltr" aria-label="Shareable postcard link">
         <button id="copyFallbackBtn" type="button" class="btn-primary" data-text="copyLink">Copy</button>
@@ -163,7 +157,7 @@
     </main>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <div id="errorBanner" class="error-banner" role="alert" hidden>
     <span data-text="errorNotice">Something went wrong locally.</span>

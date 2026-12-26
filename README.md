@@ -6,7 +6,7 @@ Mix the sky outside your window into a quiet gradient swatch card and send it to
 
 **More tools:** [Web Apps directory](https://peterkuo.github.io/webApps/)
 
-> Current release: `v001 · Beta` — working first release ready for real-world feedback.
+> Current release: `v002 · Beta` — refined release with improved PNG layout, streamlined mobile canvas, and cleaner postcard flow.
 
 ## What it does
 

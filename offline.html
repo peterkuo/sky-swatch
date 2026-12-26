@@ -28,10 +28,11 @@
   --sky-mid: #92a9bf;
   --sky-bottom: #c9d2d8;
   --sky-glow: #e7dfd1;
-  --chrome-ink: #f6f4ef;
-  --chrome-muted: #e3e6e8;
-  --chrome-pill: rgba(24, 34, 46, 0.24);
-  --chrome-border: rgba(255, 255, 255, 0.24);
+  --chrome-ink: #ffffff;
+  --chrome-muted: #ebedf0;
+  --chrome-shadow: rgba(16, 24, 34, 0.24);
+  --chrome-pill: rgba(24, 34, 46, 0.28);
+  --chrome-border: rgba(255, 255, 255, 0.26);
   --sheet-bg: rgba(247, 244, 238, 0.9);
   --sheet-line: rgba(34, 42, 48, 0.12);
   font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
@@ -95,6 +96,7 @@ html, body {
   justify-content: space-between;
   gap: 8px;
   color: var(--chrome-ink);
+  text-shadow: 0 1px 10px var(--chrome-shadow);
   transition: color 0.28s ease;
 }
 
@@ -150,15 +152,17 @@ button, select, input, #offline {
 }
 
 #language {
-  min-width: max(7.4rem, 112px);
+  min-width: 0;
+  max-width: 8.5rem;
   min-height: var(--tap-min);
   white-space: nowrap;
+  text-overflow: ellipsis;
   border: 1px solid var(--chrome-border);
   border-radius: 12px;
   background: var(--chrome-pill);
   color: var(--chrome-ink);
   padding: 6px 10px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   cursor: pointer;
   touch-action: manipulation;
   backdrop-filter: blur(8px);
@@ -222,7 +226,7 @@ dialog :focus-visible,
 .card-scene {
   position: relative;
   flex: 1 1 auto;
-  min-height: clamp(170px, 34dvh, 420px);
+  min-height: clamp(220px, 46dvh, 480px);
   display: flex;
   align-items: stretch;
   justify-content: center;
@@ -289,6 +293,15 @@ body[data-mode="preview"] .card-front {
   max-width: 100%;
 }
 
+.front-pill-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
 .chip-readout {
   display: inline-flex;
   align-items: center;
@@ -301,26 +314,69 @@ body[data-mode="preview"] .card-front {
   border: 1px solid var(--chrome-border);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   user-select: text;
   -webkit-user-select: text;
 }
 
-.delta-badge {
-  opacity: 0.92;
-  padding-inline-start: 8px;
-  border-inline-start: 1px solid var(--chrome-border);
+body[data-mode="view"] .chip-readout {
+  display: none;
+}
+
+.tune-toggle-btn {
+  min-height: var(--tap-min);
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--chrome-border);
+  background: var(--chrome-pill);
+  color: var(--chrome-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.tune-toggle-btn[hidden] {
+  display: none;
+}
+
+.tune-toggle-btn[aria-expanded="true"] {
+  background: rgba(247, 244, 238, 0.9);
+  color: #1f272d;
+  border-color: rgba(255, 255, 255, 0.65);
+  font-weight: 600;
+}
+
+.tune-toggle-btn.is-tuned::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.9;
 }
 
 .canvas-hint {
   margin: 0;
   font-size: 0.8rem;
   color: var(--chrome-muted);
+  text-shadow: 0 1px 10px var(--chrome-shadow);
   letter-spacing: 0.02em;
   user-select: text;
   -webkit-user-select: text;
+  transition: opacity 0.32s ease;
+}
+
+.canvas-hint.is-dismissed {
+  opacity: 0;
+  pointer-events: none;
 }
 
 body[data-mode="view"] .canvas-hint,
@@ -469,6 +525,14 @@ button svg {
   gap: 8px;
 }
 
+body[data-mode="preview"] .postcard-actions {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.postcard-actions [hidden] {
+  display: none;
+}
+
 /* Compose Dock */
 .compose-dock {
   background: var(--sheet-bg);
@@ -542,6 +606,10 @@ button svg {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
+}
+
+.tune-row[hidden] {
+  display: none;
 }
 
 .slider-field {
@@ -652,45 +720,6 @@ input[type="range"] {
   font-weight: 600;
 }
 
-/* Minimal Viewer Dock */
-.viewer-dock {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-bottom: 4px;
-}
-
-.viewer-dock[hidden],
-body[data-face="back"] .viewer-dock {
-  display: none;
-}
-
-.viewer-pill {
-  min-height: var(--tap-min);
-  padding: 8px 15px;
-  border-radius: 999px;
-  border: 1px solid var(--chrome-border);
-  background: var(--chrome-pill);
-  color: var(--chrome-ink);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.88rem;
-  cursor: pointer;
-  touch-action: manipulation;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.viewer-pill-accent {
-  background: rgba(247, 244, 238, 0.9);
-  color: #1f272d;
-  border-color: rgba(255, 255, 255, 0.65);
-  font-weight: 600;
-}
-
 /* Manual copy fallback bar */
 .share-fallback {
   background: var(--surface);
@@ -714,9 +743,12 @@ body[data-face="back"] .viewer-dock {
   color: var(--ink);
 }
 
-/* Non-shifting Toast */
+/* Non-shifting Top-Layer Toast */
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   left: 50%;
   bottom: max(18px, env(safe-area-inset-bottom, 0px));
   transform: translate(-50%, 10px);
@@ -733,6 +765,10 @@ body[data-face="back"] .viewer-dock {
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.toast[popover] {
+  overflow: visible;
 }
 
 .toast.show {
@@ -958,6 +994,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 
 /* Responsive adjustments */
 @media (max-width: 600px) {
+  :root {
+    --top-gap: clamp(18px, 3svh, 34px);
+  }
   .preset-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -980,6 +1019,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
   }
+  body[data-mode="preview"] .postcard-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .btn-subtle,
   .btn-primary {
     font-size: 0.82rem;
@@ -991,11 +1033,23 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 
 @media (max-width: 420px) {
   .topbar {
-    flex-wrap: wrap;
-    row-gap: 6px;
+    flex-wrap: nowrap;
+    gap: 6px;
   }
-  .top-controls {
-    margin-inline-start: auto;
+  .brand-line {
+    column-gap: 5px;
+    row-gap: 1px;
+  }
+  .brand-line strong {
+    font-size: 0.94rem;
+  }
+  .meta-tag {
+    font-size: 0.72rem;
+  }
+  #language {
+    max-width: 5.8rem;
+    padding: 6px 6px;
+    font-size: 0.8rem;
   }
 }
 
@@ -1077,9 +1131,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
         <div id="cardFlipper" class="card-flipper">
           <section id="cardFront" class="card-face card-front" tabindex="0" role="region" aria-label="Sky canvas">
             <div class="sky-quiet-meta">
-              <div class="chip-readout" dir="ltr">
-                <span id="readoutHex">#5B7596 → #C9D2D8</span>
-                <span id="readoutDelta" class="delta-badge" hidden>H+0° · L+0%</span>
+              <div class="front-pill-row">
+                <div class="chip-readout" dir="ltr">
+                  <span id="readoutHex">#5B7596 → #C9D2D8</span>
+                </div>
+                <button id="toggleTune" type="button" class="tune-toggle-btn" aria-expanded="false" aria-controls="tuneRow">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16M9 5v6M15 13v6"/></svg>
+                  <span data-text="tuneSky">Fine-tune</span>
+                </button>
               </div>
               <p id="canvasHint" class="canvas-hint" data-text="dragHint">Drag sky to shift hue &amp; light</p>
               <button id="flipCue" type="button" class="flip-cue" hidden>
@@ -1114,9 +1173,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
                   <span data-text="exportPng">Export PNG</span>
                 </button>
+                <button id="shareBack" type="button" class="btn-primary" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+                  <span data-text="shareCard">Share link</span>
+                </button>
                 <button id="composeNew" type="button" class="btn-primary">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Zm9.5-12.5 3 3"/></svg>
-                  <span id="composeNewLabel" data-text="sendOwn">Make yours</span>
+                  <span id="composeNewLabel" data-text="sendOwn">Send yours</span>
                 </button>
               </div>
             </article>
@@ -1134,7 +1197,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
           <button type="button" class="preset-pill" data-preset="night"><span class="dot" aria-hidden="true"></span><span data-text="presetNight">Night</span></button>
         </div>
 
-        <div class="tune-row">
+        <div id="tuneRow" class="tune-row" hidden>
           <label class="slider-field" for="hueRange">
             <span data-text="hue">Hue</span>
             <input id="hueRange" type="range" min="-45" max="45" step="1" value="0">
@@ -1171,21 +1234,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
         </div>
       </section>
 
-      <nav id="viewerDock" class="viewer-dock" aria-label="Postcard actions" hidden>
-        <button id="viewerFlipBtn" type="button" class="viewer-pill">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5"/></svg>
-          <span data-text="flip">Flip</span>
-        </button>
-        <button id="viewerExportBtn" type="button" class="viewer-pill">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
-          <span data-text="exportPng">Export PNG</span>
-        </button>
-        <button id="viewerComposeBtn" type="button" class="viewer-pill viewer-pill-accent">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Zm9.5-12.5 3 3"/></svg>
-          <span id="viewerComposeLabel" data-text="sendOwn">Make yours</span>
-        </button>
-      </nav>
-
       <div id="shareFallback" class="share-fallback" hidden>
         <input id="shareUrlInput" type="text" readonly dir="ltr" aria-label="Shareable postcard link">
         <button id="copyFallbackBtn" type="button" class="btn-primary" data-text="copyLink">Copy</button>
@@ -1194,7 +1242,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     </main>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <div id="errorBanner" class="error-banner" role="alert" hidden>
     <span data-text="errorNotice">Something went wrong locally.</span>
@@ -1257,7 +1305,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1279,7 +1327,7 @@ const messages = {
     "exportPng": "Export PNG",
     "shareCard": "Share link",
     "copyLink": "Copy",
-    "sendOwn": "Make yours",
+    "sendOwn": "Send yours",
     "backToEdit": "Back to edit",
     "presetMist": "Mist",
     "presetNoon": "Noon",
@@ -1288,6 +1336,7 @@ const messages = {
     "presetRain": "Rain",
     "presetNight": "Night",
     "hue": "Hue",
+    "tuneSky": "Fine-tune",
     "light": "Light",
     "cityAria": "City",
     "cityPlaceholder": "City (optional)",
@@ -1356,7 +1405,7 @@ const messages = {
     "exportPng": "匯出 PNG",
     "shareCard": "分享連結",
     "copyLink": "複製",
-    "sendOwn": "回寄一張",
+    "sendOwn": "回寄天色",
     "backToEdit": "返回調整",
     "presetMist": "晨霧",
     "presetNoon": "正午晴",
@@ -1365,6 +1414,7 @@ const messages = {
     "presetRain": "雨灰",
     "presetNight": "深夜",
     "hue": "色相",
+    "tuneSky": "微調",
     "light": "明度",
     "cityAria": "城市",
     "cityPlaceholder": "城市（選填）",
@@ -1442,6 +1492,7 @@ const messages = {
     "presetRain": "雨灰",
     "presetNight": "深夜",
     "hue": "色相",
+    "tuneSky": "微调",
     "light": "明度",
     "cityAria": "城市",
     "cityPlaceholder": "城市（选填）",
@@ -1519,6 +1570,7 @@ const messages = {
     "presetRain": "雨灰",
     "presetNight": "深夜",
     "hue": "色相",
+    "tuneSky": "微調整",
     "light": "明度",
     "cityAria": "都市名",
     "cityPlaceholder": "都市名（任意）",
@@ -1596,6 +1648,7 @@ const messages = {
     "presetRain": "비 회색",
     "presetNight": "깊은 밤",
     "hue": "색상",
+    "tuneSky": "미세 조정",
     "light": "밝기",
     "cityAria": "도시",
     "cityPlaceholder": "도시(선택)",
@@ -1673,6 +1726,7 @@ const messages = {
     "presetRain": "Lluvia",
     "presetNight": "Noche",
     "hue": "Tono",
+    "tuneSky": "Ajustar",
     "light": "Luz",
     "cityAria": "Ciudad",
     "cityPlaceholder": "Ciudad (opcional)",
@@ -1750,6 +1804,7 @@ const messages = {
     "presetRain": "Chuva",
     "presetNight": "Noite",
     "hue": "Matiz",
+    "tuneSky": "Ajustar",
     "light": "Luz",
     "cityAria": "Cidade",
     "cityPlaceholder": "Cidade (opcional)",
@@ -1827,6 +1882,7 @@ const messages = {
     "presetRain": "Pluie",
     "presetNight": "Nuit",
     "hue": "Teinte",
+    "tuneSky": "Ajuster",
     "light": "Lumière",
     "cityAria": "Ville",
     "cityPlaceholder": "Ville (optionnel)",
@@ -1904,6 +1960,7 @@ const messages = {
     "presetRain": "Regen",
     "presetNight": "Nacht",
     "hue": "Farbton",
+    "tuneSky": "Feintuning",
     "light": "Helligkeit",
     "cityAria": "Stadt",
     "cityPlaceholder": "Stadt (optional)",
@@ -1981,6 +2038,7 @@ const messages = {
     "presetRain": "Pioggia",
     "presetNight": "Notte",
     "hue": "Tinta",
+    "tuneSky": "Regola",
     "light": "Luce",
     "cityAria": "Città",
     "cityPlaceholder": "Città (opzionale)",
@@ -2058,6 +2116,7 @@ const messages = {
     "presetRain": "Дождь",
     "presetNight": "Ночь",
     "hue": "Оттенок",
+    "tuneSky": "Точнее",
     "light": "Яркость",
     "cityAria": "Город",
     "cityPlaceholder": "Город (необяз.)",
@@ -2135,6 +2194,7 @@ const messages = {
     "presetRain": "Yağmur",
     "presetNight": "Gece",
     "hue": "Ton",
+    "tuneSky": "İnce ayar",
     "light": "Işık",
     "cityAria": "Şehir",
     "cityPlaceholder": "Şehir (isteğe bağlı)",
@@ -2212,6 +2272,7 @@ const messages = {
     "presetRain": "مطر",
     "presetNight": "ليل",
     "hue": "الدرجة",
+    "tuneSky": "ضبط دقيق",
     "light": "الإضاءة",
     "cityAria": "المدينة",
     "cityPlaceholder": "المدينة (اختياري)",
@@ -2289,6 +2350,7 @@ const messages = {
     "presetRain": "बारिश",
     "presetNight": "रात",
     "hue": "रंग",
+    "tuneSky": "सूक्ष्म सुधार",
     "light": "रोशनी",
     "cityAria": "शहर",
     "cityPlaceholder": "शहर (वैकल्पिक)",
@@ -2366,6 +2428,7 @@ const messages = {
     "presetRain": "বৃষ্টি",
     "presetNight": "রাত",
     "hue": "রং",
+    "tuneSky": "সূক্ষ্ম সমন্বয়",
     "light": "আলো",
     "cityAria": "শহর",
     "cityPlaceholder": "শহর (ঐচ্ছিক)",
@@ -2443,6 +2506,7 @@ const messages = {
     "presetRain": "Hujan",
     "presetNight": "Malam",
     "hue": "Rona",
+    "tuneSky": "Atur halus",
     "light": "Cahaya",
     "cityAria": "Kota",
     "cityPlaceholder": "Kota (opsional)",
@@ -2520,6 +2584,7 @@ const messages = {
     "presetRain": "Mưa",
     "presetNight": "Đêm",
     "hue": "Sắc độ",
+    "tuneSky": "Tinh chỉnh",
     "light": "Độ sáng",
     "cityAria": "Thành phố",
     "cityPlaceholder": "Thành phố (tùy chọn)",
@@ -2597,6 +2662,7 @@ const messages = {
     "presetRain": "สีฝน",
     "presetNight": "กลางคืน",
     "hue": "เฉดสี",
+    "tuneSky": "ปรับละเอียด",
     "light": "ความสว่าง",
     "cityAria": "เมือง",
     "cityPlaceholder": "เมือง (ไม่บังคับ)",
@@ -2676,6 +2742,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   const el = id => document.getElementById(id);
   const LANG_KEY = 'sky-swatch.language';
   const PREFS_KEY = 'sky-swatch.prefs';
+  const PUBLIC_URL = 'https://peterkuo.github.io/sky-swatch/';
   const BETA_TAG = true;
 
   // Serene, natural, low-saturation sky presets (zenith, mid, horizon, horizon glow).
@@ -2779,10 +2846,26 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   function computePalette(presetId, hueShift, lightShift) {
     const p = PRESETS[presetId] || PRESETS.dusk;
     const shiftStop = (hsl, lScale) => {
-      const h = (hsl[0] + hueShift + 360) % 360;
+      const baseH = hsl[0];
+      let h;
+      if (baseH <= 55 || baseH >= 340) {
+        // Warm horizon/glow stops: keep golden-to-rose natural range, never olive/green.
+        const effHue = hueShift > 0 ? Math.min(hueShift * 0.4, 18) : hueShift * 0.72;
+        const shifted = baseH + effHue;
+        h = baseH <= 55 && shifted > 48 ? 48 : ((shifted % 360) + 360) % 360;
+      } else if (baseH >= 180 && baseH <= 260) {
+        // Cool sky stops: shift naturally between crisp cyan-blue and dusk violet, avoiding green.
+        const shifted = baseH + hueShift;
+        h = Math.max(188, Math.min(286, shifted));
+      } else {
+        h = ((baseH + hueShift) % 360 + 360) % 360;
+      }
       const l = clamp(hsl[2] + lightShift * lScale, 6, 95);
+      // Let neutral rain skies respond gently to hue shifts while preserving low-saturation restraint.
+      const rainBoost = hsl[1] <= 12 && hueShift !== 0 ? Math.min(10, Math.abs(hueShift) * 0.22) : 0;
+      const baseSat = hsl[1] + rainBoost;
       // Keep natural restraint: avoid neon spikes when user shifts lightness near edges.
-      const s = clamp(hsl[1] * (l > 88 ? 0.72 : l < 18 ? 0.92 : 1), 4, 68);
+      const s = clamp(baseSat * (l > 88 ? 0.72 : l < 18 ? 0.92 : 1), 4, 68);
       const rgb = hslToRgb(h, s, l);
       return { rgb, hex: rgbToHex(rgb), h, s, l };
     };
@@ -2914,9 +2997,74 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     }
   }
 
+  function truncateCanvasText(ctx, text, maxWidth) {
+    if (!text) return '';
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    const ellipsis = '…';
+    const chars = Array.from(text);
+    while (chars.length > 0 && ctx.measureText(chars.join('') + ellipsis).width > maxWidth) {
+      chars.pop();
+    }
+    return chars.length ? chars.join('').trimEnd() + ellipsis : ellipsis;
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    if (!text) return [];
+    const lines = [];
+    let current = '';
+    let truncated = false;
+    const chars = Array.from(text);
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      if (ch === '\n') {
+        lines.push(current);
+        current = '';
+        if (lines.length >= maxLines) {
+          if (i < chars.length - 1) truncated = true;
+          break;
+        }
+        continue;
+      }
+      const next = current + ch;
+      if (ctx.measureText(next).width <= maxWidth) {
+        current = next;
+      } else {
+        // Prefer breaking on the last ASCII space if present.
+        const sp = current.lastIndexOf(' ');
+        if (sp > 2) {
+          lines.push(current.slice(0, sp));
+          current = current.slice(sp + 1) + ch;
+        } else {
+          if (current) lines.push(current);
+          current = ch;
+        }
+        if (lines.length >= maxLines) {
+          truncated = true;
+          current = '';
+          break;
+        }
+      }
+    }
+    if (current) {
+      if (lines.length < maxLines) lines.push(current);
+      else truncated = true;
+    }
+    if (truncated && lines.length > 0) {
+      const lastIdx = lines.length - 1;
+      let last = lines[lastIdx].trimEnd();
+      const ellipsis = '…';
+      const lastChars = Array.from(last);
+      while (lastChars.length > 0 && ctx.measureText(lastChars.join('') + ellipsis).width > maxWidth) {
+        lastChars.pop();
+      }
+      lines[lastIdx] = (lastChars.join('').trimEnd() || '') + ellipsis;
+    }
+    return lines;
+  }
+
   // Expose pure helpers safely for unit verification in Node.
   if (typeof module !== 'undefined') {
-    module.exports = { PRESETS, presetForHour, computePalette, encodeCard, decodeCard, contrastRatio, relativeLuminance };
+    module.exports = { PRESETS, presetForHour, computePalette, encodeCard, decodeCard, contrastRatio, relativeLuminance, wrapCanvasText, truncateCanvasText };
   }
   if (typeof document === 'undefined') return;
 
@@ -2966,9 +3114,25 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     if (!node) return;
     const msg = raw ? keyOrText : (t()[keyOrText] || keyOrText);
     node.textContent = msg;
+    try {
+      if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) {
+        node.showPopover();
+      }
+    } catch {}
     node.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => node.classList.remove('show'), 1850);
+    toastTimer = setTimeout(() => {
+      node.classList.remove('show');
+      setTimeout(() => {
+        if (!node.classList.contains('show')) {
+          try {
+            if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
+              node.hidePopover();
+            }
+          } catch {}
+        }
+      }, 220);
+    }, 1850);
   }
 
   function updateDocumentMeta() {
@@ -2990,15 +3154,16 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     // Choose high-contrast chrome ink based on sky zenith & lower horizon luminance.
     const topLum = relativeLuminance(pal.top.rgb);
     const botLum = relativeLuminance(pal.bottom.rgb);
-    const lightInkLum = relativeLuminance([246, 244, 239]);
-    const darkInkLum = relativeLuminance([26, 34, 42]);
+    const lightInkLum = relativeLuminance([255, 255, 255]);
+    const darkInkLum = relativeLuminance([20, 27, 34]);
     const useLightTop = contrastRatio(topLum, lightInkLum) >= contrastRatio(topLum, darkInkLum);
     const useLightPill = contrastRatio(botLum, lightInkLum) >= contrastRatio(botLum, darkInkLum);
 
-    root.setProperty('--chrome-ink', useLightTop ? '#f6f4ef' : '#1a222a');
-    root.setProperty('--chrome-muted', useLightTop ? '#e6e8ea' : '#2f3a44');
-    root.setProperty('--chrome-pill', useLightTop || useLightPill ? 'rgba(20, 30, 42, 0.34)' : 'rgba(248, 246, 241, 0.56)');
-    root.setProperty('--chrome-border', useLightTop ? 'rgba(255, 255, 255, 0.28)' : 'rgba(26, 34, 42, 0.18)');
+    root.setProperty('--chrome-ink', useLightTop ? '#ffffff' : '#141b22');
+    root.setProperty('--chrome-muted', useLightTop ? '#eef0f2' : '#26313b');
+    root.setProperty('--chrome-shadow', useLightTop ? 'rgba(14, 22, 32, 0.28)' : 'rgba(255, 255, 255, 0.26)');
+    root.setProperty('--chrome-pill', useLightTop || useLightPill ? 'rgba(20, 30, 42, 0.36)' : 'rgba(248, 246, 241, 0.58)');
+    root.setProperty('--chrome-border', useLightTop ? 'rgba(255, 255, 255, 0.3)' : 'rgba(20, 27, 34, 0.18)');
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) themeMeta.setAttribute('content', pal.top.hex);
@@ -3009,9 +3174,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     el('backHexBottom').textContent = pal.bottom.hex;
 
     const adjusted = state.hue !== 0 || state.light !== 0;
-    const deltaEl = el('readoutDelta');
-    deltaEl.hidden = !adjusted;
-    if (adjusted) deltaEl.textContent = `H${signed(state.hue, '°')} · L${signed(state.light, '%')}`;
+    const toggleBtn = el('toggleTune');
+    if (toggleBtn) toggleBtn.classList.toggle('is-tuned', adjusted);
 
     el('hueRange').value = String(state.hue);
     el('lightRange').value = String(state.light);
@@ -3043,13 +3207,16 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     document.body.dataset.face = state.face;
 
     const isCompose = state.mode === 'compose';
+    const isPreview = state.mode === 'preview';
     el('composeDock').hidden = !isCompose;
-    el('viewerDock').hidden = isCompose;
+    el('toggleTune').hidden = !isCompose;
     el('flipCue').hidden = isCompose || state.face === 'back';
+    el('shareBack').hidden = !isPreview;
 
-    const editLabel = state.mode === 'preview' ? tr.backToEdit : tr.sendOwn;
-    el('composeNewLabel').textContent = editLabel;
-    el('viewerComposeLabel').textContent = editLabel;
+    const composeBtn = el('composeNew');
+    composeBtn.classList.toggle('btn-primary', !isPreview);
+    composeBtn.classList.toggle('btn-subtle', isPreview);
+    el('composeNewLabel').textContent = isPreview ? tr.backToEdit : tr.sendOwn;
   }
 
   function translate() {
@@ -3100,6 +3267,9 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       state.timestamp = Date.now();
     }
     const token = encodeCard(state);
+    if (location.protocol === 'file:') {
+      return `${PUBLIC_URL}#card=${token}`;
+    }
     const url = new URL(location.href);
     url.searchParams.delete('lang');
     url.hash = 'card=' + token;
@@ -3142,48 +3312,12 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     showToast('toastCopyManual');
   }
 
-  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
-    if (!text) return [];
-    const lines = [];
-    let current = '';
-    const chars = Array.from(text);
-    for (let i = 0; i < chars.length; i++) {
-      const ch = chars[i];
-      if (ch === '\n') {
-        lines.push(current);
-        current = '';
-        if (lines.length >= maxLines) break;
-        continue;
-      }
-      const next = current + ch;
-      if (ctx.measureText(next).width <= maxWidth) {
-        current = next;
-      } else {
-        // Prefer breaking on the last ASCII space if present.
-        const sp = current.lastIndexOf(' ');
-        if (sp > 2) {
-          lines.push(current.slice(0, sp));
-          current = current.slice(sp + 1) + ch;
-        } else {
-          if (current) lines.push(current);
-          current = ch;
-        }
-        if (lines.length >= maxLines) {
-          current = '';
-          break;
-        }
-      }
-    }
-    if (current && lines.length < maxLines) lines.push(current);
-    return lines;
-  }
-
   function exportPng() {
     try {
       const W = 1080;
       const H = 1350;
       const pad = 54;
-      const matBottom = state.prefs.includeText || state.prefs.includeHex ? 310 : 120;
+      const matBottom = state.prefs.includeText || state.prefs.includeHex ? 356 : 120;
       const skyW = W - pad * 2;
       const skyH = H - pad - matBottom;
 
@@ -3195,6 +3329,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
       const pal = computePalette(state.preset, state.hue, state.light);
       const tr = t();
+      const isRtl = currentLang() === 'ar';
 
       // Archival cotton paper base
       ctx.fillStyle = '#f6f3ec';
@@ -3221,49 +3356,53 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       ctx.fillRect(pad, pad, skyW, skyH);
 
       const matTop = pad + skyH;
-      const lineY = H - 72;
+      const lineY = H - 68;
 
       if (state.prefs.includeText) {
         const city = state.city.trim();
         const note = state.note.trim();
-        const leftX = pad;
+        const textX = isRtl ? W - pad : pad;
         const maxTextW = state.prefs.includeHex ? skyW - 250 : skyW;
-        let cursorY = matTop + 62;
+        let cursorY = matTop + 56;
+
+        ctx.textAlign = isRtl ? 'right' : 'left';
+        ctx.textBaseline = 'alphabetic';
 
         if (city) {
           ctx.fillStyle = '#5e676f';
           ctx.font = '600 22px system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'alphabetic';
-          ctx.fillText(city.toUpperCase(), leftX, cursorY);
-          cursorY += 50;
+          const cityLabel = truncateCanvasText(ctx, city.toUpperCase(), maxTextW);
+          ctx.fillText(cityLabel, textX, cursorY, maxTextW);
+          cursorY += 46;
         } else {
           cursorY += 16;
         }
 
-        const displayNote = note || (tr[PRESETS[state.preset].key] || tr.appTitle);
+        const displayNote = note || tr.emptyNoteFallback;
         ctx.fillStyle = '#1f272d';
-        ctx.font = '400 38px Georgia, "Noto Serif TC", serif';
+        ctx.font = '400 34px Georgia, "Noto Serif TC", serif';
         const lines = wrapCanvasText(ctx, displayNote, maxTextW, 3);
         for (const line of lines) {
-          ctx.fillText(line, leftX, cursorY);
-          cursorY += 52;
+          ctx.fillText(line, textX, cursorY, maxTextW);
+          cursorY += 46;
         }
       }
 
       if (state.prefs.includeHex) {
-        ctx.textAlign = 'right';
+        const chipW = 14;
+        const chipH = 56;
+        const chipY = matTop + 44;
+        const chipX = isRtl ? pad : W - pad - 134;
+        const hexX = isRtl ? pad + chipW + 14 : W - pad;
+
+        ctx.textAlign = isRtl ? 'left' : 'right';
         ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = '#3f4952';
         ctx.font = '500 22px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.fillText(pal.top.hex, W - pad, matTop + 66);
-        ctx.fillText(pal.bottom.hex, W - pad, matTop + 100);
+        ctx.fillText(pal.top.hex, hexX, matTop + 62);
+        ctx.fillText(pal.bottom.hex, hexX, matTop + 96);
 
         // Mini stacked swatch chip bar next to hex
-        const chipW = 14;
-        const chipH = 56;
-        const chipX = W - pad - 134;
-        const chipY = matTop + 48;
         const mini = ctx.createLinearGradient(0, chipY, 0, chipY + chipH);
         mini.addColorStop(0, pal.top.hex);
         mini.addColorStop(1, pal.bottom.hex);
@@ -3283,13 +3422,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       ctx.font = '400 20px system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif';
       ctx.fillStyle = '#656e76';
       if (state.prefs.includeText) {
-        ctx.textAlign = 'left';
+        ctx.textAlign = isRtl ? 'right' : 'left';
         const moodLabel = tr[PRESETS[state.preset].key] || '';
         const stamp = formatPngStamp(state.timestamp);
-        ctx.fillText(moodLabel ? `${moodLabel}  ·  ${stamp}` : stamp, pad, lineY);
+        ctx.fillText(moodLabel ? `${moodLabel}  ·  ${stamp}` : stamp, isRtl ? W - pad : pad, lineY);
       }
-      ctx.textAlign = 'right';
-      ctx.fillText(tr.appTitle, W - pad, lineY);
+      ctx.textAlign = isRtl ? 'left' : 'right';
+      ctx.fillText(tr.appTitle, isRtl ? pad : W - pad, lineY);
 
       const fileName = `sky-swatch-${formatFilenameStamp(state.timestamp)}.png`;
       const triggerDownload = targetUrl => {
@@ -3302,10 +3441,23 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       };
 
       if (typeof canvas.toBlob === 'function') {
-        canvas.toBlob(blob => {
+        canvas.toBlob(async blob => {
           if (!blob) {
             showToast('toastPngFailed');
             return;
+          }
+          if (location.protocol !== 'file:' && typeof File === 'function' && typeof navigator.canShare === 'function' && typeof navigator.share === 'function') {
+            try {
+              const file = new File([blob], fileName, { type: 'image/png' });
+              if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: tr.shareTitle });
+                showToast('toastShared');
+                return;
+              }
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+              // Fall through to local download on unsupported native file share.
+            }
           }
           const url = URL.createObjectURL(blob);
           triggerDownload(url);
@@ -3340,7 +3492,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       if (location.protocol !== 'file:' && location.hash) {
         const clean = new URL(location.href);
         clean.hash = '';
-        history.replaceState(null, '', clean);
+        history.pushState(null, '', clean);
       }
     }
     state.mode = 'compose';
@@ -3377,6 +3529,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;
     drag.moved = true;
+    el('canvasHint').classList.add('is-dismissed');
     const w = Math.max(front.clientWidth || 320, 240);
     const h = Math.max(front.clientHeight || 220, 180);
     state.hue = Math.round(clamp(drag.hue0 + (dx / w) * 76, -45, 45));
@@ -3419,12 +3572,21 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     });
   }
 
+  el('toggleTune').addEventListener('click', () => {
+    const row = el('tuneRow');
+    const open = row.hidden;
+    row.hidden = !open;
+    el('toggleTune').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
   el('hueRange').addEventListener('input', e => {
+    el('canvasHint').classList.add('is-dismissed');
     state.hue = Math.round(clamp(Number(e.target.value) || 0, -45, 45));
     renderPalette();
   });
 
   el('lightRange').addEventListener('input', e => {
+    el('canvasHint').classList.add('is-dismissed');
     state.light = Math.round(clamp(Number(e.target.value) || 0, -22, 22));
     renderPalette();
   });
@@ -3456,16 +3618,14 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
   el('exportBtn').addEventListener('click', exportPng);
   el('exportPngBack').addEventListener('click', exportPng);
-  el('viewerExportBtn').addEventListener('click', exportPng);
 
   el('shareBtn').addEventListener('click', shareCard);
+  el('shareBack').addEventListener('click', shareCard);
 
   el('flipCue').addEventListener('click', () => flipCard('back'));
   el('flipBack').addEventListener('click', () => flipCard('front'));
-  el('viewerFlipBtn').addEventListener('click', () => flipCard());
 
   el('composeNew').addEventListener('click', enterComposeFromViewer);
-  el('viewerComposeBtn').addEventListener('click', enterComposeFromViewer);
 
   el('copyFallbackBtn').addEventListener('click', async () => {
     const input = el('shareUrlInput');
@@ -3587,13 +3747,21 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     return true;
   }
 
-  window.addEventListener('hashchange', () => {
+  const syncFromLocation = () => {
     if (applyHash()) {
       renderPalette();
       renderPostcardText();
       renderMode();
+    } else if (state.mode === 'view') {
+      state.mode = 'compose';
+      state.face = 'front';
+      renderPalette();
+      renderPostcardText();
+      renderMode();
     }
-  });
+  };
+  window.addEventListener('hashchange', syncFromLocation);
+  window.addEventListener('popstate', syncFromLocation);
 
   // Initial render
   applyHash();
