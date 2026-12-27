@@ -77,3 +77,5 @@ node ../webapp-kit/tools/stability-smoke.mjs sky-swatch
 - `node --test tools/verify.mjs`：19/19 PASS（含新增暖色限幅、Canvas 折行截斷與 UI 精簡斷言）
 - `node ../webapp-kit/tools/stability-lint.mjs sky-swatch`：PASS（0 error, 0 warn）
 - `node ../webapp-kit/tools/stability-smoke.mjs sky-swatch`：PASS（5/5 gates）
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
